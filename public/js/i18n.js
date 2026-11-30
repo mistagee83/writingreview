@@ -163,7 +163,7 @@ export function i18nAlkalmaz(gyoker) {
 }
 
 /**
- * Nyelvválasztó a fejlécbe (a kilépés gomb elé). Ha nincs fejléc, nem
+ * Nyelvválasztó a fejlécbe (a fiókmenü elé). Ha nincs fejléc, nem
  * csinál semmit. Kétszer hívva sem duplázódik.
  */
 export function nyelvvalaszto() {
@@ -179,8 +179,8 @@ export function nyelvvalaszto() {
   ).join("");
   sel.addEventListener("change", () => nyelvBeallit(sel.value));
 
-  const kilepes = hely.querySelector(".btn-logout");
-  hely.insertBefore(sel, kilepes || null);
+  // a fiókmenü (jobb sarok) elé
+  hely.insertBefore(sel, hely.querySelector(".fiok-menu-hely") || null);
 }
 
 // A modulok halasztva futnak, a DOM ekkor már kész – a statikus

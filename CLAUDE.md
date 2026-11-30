@@ -26,6 +26,9 @@ Rövid szabályok:
   `node scripts/deploy.mjs prod --yes --only hosting,functions:wr`. A Firestore-/Storage-szabályokat és az indexeket a hub
   repója telepíti (az itteni fájlok az emulátoros tesztekhez; változás itt ÉS a hubban). Lásd
   [`docs/mrashub-koltozes.md`](docs/mrashub-koltozes.md).
+- **Fiókmenü (2026-11-30):** a tanári lapok felső sávjának jobb sarkában a hub közös fiókmenüje (`js/fiok-menu.js` →
+  `js/hub/account-menu.js`, hub-másolat): avatár → név, Your account, Settings, Sign out; a kilépés a landingre (`/`) visz.
+  Külön Kilépés gomb és név-felirat nincs; új felső sávos elem a `.fiok-menu-hely` elé kerüljön.
 - **Két telepítés, két ág (2026-11-12 óta):** a **pilot** a `pilot` ágon él (a teljes, régi
   alkalmazás: kézírás, kifejtős mód, diákfiók; kézi deploy), a **prod** a `main`-en (nyelvtanári,
   diákfiók nélküli változat, lásd [`docs/prod-atalakitas-terv.md`](docs/prod-atalakitas-terv.md);

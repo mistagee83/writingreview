@@ -75,7 +75,7 @@ export function temaMenuBeallit({ profil }) {
   lenyilo.appendChild(uzenet);
 
   gyoker.append(gomb, lenyilo);
-  hely.insertBefore(gyoker, hely.querySelector(".nyelvvalaszto") || hely.querySelector(".btn-logout") || null);
+  hely.insertBefore(gyoker, hely.querySelector(".nyelvvalaszto") || hely.querySelector(".fiok-menu-hely") || null);
 
   function jelol() {
     for (const b of elemek) b.setAttribute("aria-checked", String(b.dataset.tema === aktualis));

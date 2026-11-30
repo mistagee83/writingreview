@@ -166,11 +166,31 @@ test("a topbar bal oldala egy csoportban van", () => {
 });
 
 test("szűk kijelzőn a feliratok helyet adnak a vissza gombnak", () => {
-  // 375px-en a topbar korábban 14px tartalékkal fért el. A vissza gomb
-  // 38px-et kér, tehát valaminek zsugorodnia kell – mérve ellenőrizve,
-  // de a szabálynak itt is látszania kell.
+  // 375px-en a topbar szűkös: a vissza gomb csak nyíl, a fiókmenü nem zsugorodik.
   const css = readFileSync(new URL("css/app.css", PUBLIC), "utf8");
   const szuk = css.slice(css.lastIndexOf("@media (max-width: 500px)"));
   assert.match(szuk, /\.btn-vissza-nev\s*\{\s*display:\s*none/);
-  assert.match(szuk, /\.btn-logout\s*\{[^}]*font-size:\s*0/);
+  assert.match(css, /\.fiok-menu-hely\s*\{[^}]*flex-shrink:\s*0/);
+});
+
+// A hub közös fiókmenüje (2026-11-30): minden kapuzott lap jobb felső sarkában egy avatár → menü, egy kilépés,
+// ami a landingre visz. A régi Kilépés gomb és név-felirat nem maradhat mellette.
+test("minden kapuzott lap felső sávjának jobb szélén a fiókmenü helye, régi kilépés nélkül", () => {
+  for (const lap of kapuzottLapok) {
+    const html = readFileSync(new URL(lap, PUBLIC), "utf8");
+    assert.match(html, /<div class="topbar-right">\s*<div class="fiok-menu-hely"><\/div>\s*<\/div>\s*<\/div>/,
+      `${lap}: a .topbar-right (a felső sáv vége) a fiókmenü helyével zárul`);
+    assert.doesNotMatch(html, /btn-logout|logout\(\)|id="user-name"/, `${lap}: régi kilépés / név-felirat maradt`);
+  }
+});
+
+test("a fiókmenü a hub közös moduljából jön, és a landingre léptet ki", () => {
+  const guard = kodCsak(readFileSync(new URL("js/guard.js", PUBLIC), "utf8"));
+  assert.match(guard, /import\("\.\/fiok-menu\.js"\)/);
+  assert.doesNotMatch(guard, /window\.logout/);
+  const menu = kodCsak(readFileSync(new URL("js/fiok-menu.js", PUBLIC), "utf8"));
+  assert.match(menu, /from "\.\/hub\/account-menu\.js"/);
+  assert.match(menu, /LANDING = "\/"/);
+  assert.match(menu, /landingUrl: LANDING/);
+  assert.ok(existsSync(new URL("js/hub/account-menu.js", PUBLIC)), "a hub-másolat hiányzik (node scripts/hub-masolat.mjs)");
 });

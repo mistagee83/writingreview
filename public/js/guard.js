@@ -19,18 +19,7 @@ const KEZDOLAP = {
   tanar: "tanar.html"
 };
 
-/**
- * Kilépés – a topbar "Kilépés" gombja ezt hívja (window.logout).
- */
-export async function kilepes() {
-  try {
-    await signOut(auth);
-  } finally {
-    // replace(), hogy a "vissza" gomb ne dobjon vissza a védett oldalra
-    window.location.replace(BELEPO_OLDAL);
-  }
-}
-window.logout = kilepes;
+// A kilépés a felső sáv jobb sarkában, a hub közös fiókmenüjében van (js/fiok-menu.js, 2026-11-30): a landingre visz.
 
 /**
  * Védett oldal kapuja.
@@ -144,12 +133,13 @@ export function vedettOldal(elvartSzerep, opciok = {}) {
       // A tanári felület színtémája a profilból (a szerver az igazság)
       if (szerep === "tanar") temaAlkalmaz(profil.tema);
 
-      megjelenit(user, profil);
+      megjelenit();
 
-      // A hubon választott avatár a név előtt (users/{uid}.avatar). Dinamikus import: hibája ne akadályozza a belépést.
-      import("./avatar-fejlec.js")
-        .then((m) => m.avatarFejlec(user, profil))
-        .catch((e) => console.warn("Az avatár nem jelent meg:", e));
+      // A hub közös fiókmenüje a jobb felső sarokban (avatár → név, Your account, Settings, Sign out).
+      // Dinamikus import: hibája ne akadályozza a belépést.
+      import("./fiok-menu.js")
+        .then((m) => m.fiokMenu(user, profil))
+        .catch((e) => console.warn("A fiókmenü nem jelent meg:", e));
 
       // Fejléc-navigáció: vissza gomb és a márkanév mint főoldal-link.
       // Telefonon az oldalsáv rejtve van, telepített appban pedig a
@@ -205,10 +195,7 @@ async function claimok(user, frissites) {
 }
 
 /** Betöltőképernyő le, kapuzott UI fel. */
-function megjelenit(user, profil) {
-  const nevEl = document.getElementById("user-name");
-  if (nevEl) nevEl.textContent = profil.nev || user.email;
-
+function megjelenit() {
   const loading = document.getElementById("loading-screen");
   if (loading) loading.remove();
 

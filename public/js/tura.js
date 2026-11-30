@@ -142,8 +142,8 @@ function villanykorte() {
   gomb.textContent = "💡";
   gomb.addEventListener("click", menuNyit);
 
-  // A kilépés gomb elé, hogy az maradjon a szélen
-  hely.insertBefore(gomb, hely.querySelector(".btn-logout") || null);
+  // A fiókmenü elé, hogy az maradjon a szélen
+  hely.insertBefore(gomb, hely.querySelector(".fiok-menu-hely") || null);
 }
 
 // ══════════════════════════════════════════

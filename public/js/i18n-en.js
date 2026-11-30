@@ -118,8 +118,6 @@ export default {
   "vj.osszesen": "Total",
 
   // ── tanári közös: fejléc, menü ──
-  "kozos.tanar_fejlec": "👨‍🏫 Teacher  | ",
-  "kozos.admin_fejlec": "🔑 Admin  | ",
   "nav.menu": "Menu",
   "nav.fooldal": "Home",
   "nav.feladatok": "Tasks",
