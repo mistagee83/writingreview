@@ -1,12 +1,15 @@
 // ══════════════════════════════════════════════════════
 // A hub közös moduljainak másolata (kreditek, jogosultság, közös belépés)
 //
-// A forrás a hub repója (Mr. Andrew's EdTech Hub: shared/credits.js, shared/entitlements.js, shared/sso.js, shared/avatar.js);
+// A forrás a hub repója (Mr. Andrew's EdTech Hub: shared/credits.js, shared/entitlements.js, shared/sso.js, shared/avatar.js,
+// shared/consent-texts.js, shared/auth-modal.js);
 // változtatni CSAK ott szabad, utána ezzel a szkripttel kell frissíteni a másolatokat.
 // A másolatok a repóban vannak (a CI a hub repóját nem látja):
 //   functions/hub/*.mjs  – a Cloud Functions (CommonJS) dinamikus import()-tal tölti be
 //   public/js/hub/sso.js – a belépőoldal (egy kattintás a hubról, regisztráció a hubon; 2026-11-20)
 //   public/js/hub/avatar.js – a tanár hubon választott avatárja a fejlécben (2026-11-25)
+//   public/js/hub/auth-modal.js + consent-texts.js – a közös belépő-modál és a hozzájárulás szövegei (2026-11-30;
+//     az auth-modal.js a ./sso.js-t és a ./consent-texts.js-t relatívan importálja, ezért ugyanide kerülnek)
 // (a tanári felület nem számol: a kreditállapotot a kreditAllapot callable adja)
 //
 // Használat: node scripts/hub-masolat.mjs [a hub mappája]   (alapból: ../Edtechhub)
@@ -21,8 +24,8 @@ const args = process.argv.slice(2);
 const ellenoriz = args.includes("--ellenoriz");
 const hub = resolve(args.find((a) => !a.startsWith("--")) ?? join(GYOKER, "..", "Edtechhub"));
 
-const FAJLOK = ["credits", "entitlements", "sso", "avatar"];
-const KLIENS = new Set(["sso", "avatar"]);
+const FAJLOK = ["credits", "entitlements", "sso", "avatar", "consent-texts", "auth-modal"];
+const KLIENS = new Set(["sso", "avatar", "consent-texts", "auth-modal"]);
 const CELOK = (nev) => (KLIENS.has(nev)
   ? [join(GYOKER, "public", "js", "hub", `${nev}.js`)]
   : [join(GYOKER, "functions", "hub", `${nev}.mjs`)]);

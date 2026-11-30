@@ -63,6 +63,10 @@ export {
   signInWithCustomToken
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
+// A teljes firebase-auth névtér a hub közös belépő-modáljának (js/hub/auth-modal.js): az Firebase-importot nem
+// tartalmaz, a hívó adja be az SDK-ját (js/belepo-modal.js).
+export * as fa from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
 export {
   collection,
   doc,

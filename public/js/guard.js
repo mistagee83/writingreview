@@ -10,7 +10,7 @@
 // ══════════════════════════════════════════════════════
 
 import { auth, db, doc, getDoc, onAuthStateChanged, signOut } from "./firebase-config.js";
-import { datumSzoveg } from "./i18n.js";
+import { datumSzoveg, t } from "./i18n.js";
 import { temaAlkalmaz } from "./tema.js";
 
 export const BELEPO_OLDAL = "belepes.html";
@@ -40,6 +40,7 @@ window.logout = kilepes;
  * dokumentum szerep mezője csak megjelenítési tükör.
  *
  * - nincs belépve             → irány a belépő oldal
+ * - nincs (friss) hozzájárulás → a hub közös modálja itt kéri (Privacy/Terms); elutasításnál kijelentkeztet → belépő oldal
  * - nincs Firestore profil    → kiléptetés + belépő oldal
  * - nincs tanári jog          → irány a belépő oldal (ott a megerősítés / magyarázat)
  * - tükör tanár / claim nem   → magyarázó üzenet, nem néma átirányítás
@@ -53,6 +54,23 @@ export function vedettOldal(elvartSzerep, opciok = {}) {
   return new Promise((resolve) => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
+        window.location.replace(BELEPO_OLDAL);
+        return;
+      }
+
+      // A hozzájárulás (a hub közös belépő-modálja, 2026-11-30): a Privacy/Terms frissítése után a már belépett
+      // tanárt is itt, a tanári felület előtt kérdezi meg. Elutasításnál a modál már kijelentkeztetett.
+      // Dinamikus import: a diákoldalak (iras, visszajelzes) is betöltik a guard.js-t az esc miatt, nekik nem kell.
+      let rendben;
+      try {
+        const { belepoModal } = await import("./belepo-modal.js");
+        rendben = await belepoModal.guard(user);
+      } catch (e) {
+        console.error("Hozzájárulás-ellenőrzési hiba:", e);
+        hibaKijelzes(t("kozos.belepes_betoltes_hiba"));
+        return;
+      }
+      if (!rendben) {
         window.location.replace(BELEPO_OLDAL);
         return;
       }

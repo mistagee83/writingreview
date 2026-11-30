@@ -129,9 +129,15 @@ A státuszt kizárólag a szerver írja; kliensről a beadás sem létre nem hoz
 
 Csak tanároknak szól (a diák a feladatlinken dolgozik, nem lép be).
 
-- **E-mail + jelszó** vagy **Google-fiók**; „Elfelejtett jelszó” e-mailben.
+- **A hub közös belépő-modálja** (2026-11-30, `js/belepo-modal.js` → `js/hub/auth-modal.js`, angolul): Sign in /
+  Create account fül, **e-mail + jelszó** vagy **Google-fiók**, „Forgot your password?”; regisztrációkor a
+  Privacy/Terms kötelező és a hírlevél választható pipája. Kijelentkezve a kártyán csak „Sign in” és „Create account”
+  gomb van, a modál betöltéskor magától nyílik (`#regisztracio` / `#tanar` → Create account). A hozzájárulást
+  (`users/{uid}.consent` a `settings/legal` verzióihoz) a modál kapuja (`guard`) minden belépéskor és a védett
+  oldalakon (`guard.js` `vedettOldal`) is ellenőrzi, a tanári jog (`tanariRegisztracio`) csak utána jön.
 - **Regisztráció** csak ott, ahol az önkiszolgáló tanári regisztráció be van kapcsolva (a prodban igen): a
-  regisztráció mindig tanári kérelem. E-mail+jelszónál megerősítő levelet kap; a megerősítés után a
+  regisztráció mindig tanári kérelem. E-mail+jelszónál megerősítő levelet kap (a modál küldi, vissza a
+  `belepes.html?verified=1`-re, ott jár a regisztrációs ajándék); a megerősítés után a
   `tanariRegisztracio` szerverfüggvény ellenőrzi (be van-e kapcsolva, megerősített-e az e-mail, van-e kérelem a
   profilban), és csak ezután adja meg a tanári jogot. Google-fióknál az e-mail eleve megerősített.
 - A bal oldali panel a folyamatot írja le (link, becenév, diáklink).

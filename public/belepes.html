@@ -49,44 +49,13 @@
 <div class="right-panel">
   <div class="nyelv-hely" data-nyelvvalaszto></div>
   <div class="auth-card">
-    <h2 data-i18n="index.udvozles">Üdvözlünk</h2>
-    <p class="subtitle" id="auth-alcim" data-i18n="index.alcim">Lépj be, vagy regisztrálj az induláshoz</p>
-
-    <div class="tabs" id="auth-fulek">
-      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')" data-i18n="index.ful_belepes">Belépés</button>
-      <button class="tab-btn" id="tab-register" onclick="switchTab('register')" data-i18n="index.ful_regisztracio">Regisztráció</button>
-    </div>
-
-    <!-- LOGIN -->
-    <div id="form-login">
-      <div class="form-group">
-        <label for="login-email" data-i18n="index.email">E-mail-cím</label>
-        <input type="email" id="login-email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" />
-      </div>
-      <div class="form-group">
-        <label for="login-password" data-i18n="index.jelszo">Jelszó</label>
-        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
-      </div>
-      <button class="btn-primary" id="btn-login" onclick="emailLogin()" data-i18n="index.ful_belepes">Belépés</button>
-      <button class="btn-kilepes" type="button" id="btn-elfelejtett" onclick="elfelejtettJelszo()" data-i18n="index.elfelejtett_jelszo">Elfelejtett jelszó</button>
-      <div class="divider" data-i18n="index.vagy">vagy</div>
-      <button class="btn-google" id="btn-google-login" onclick="googleLogin()">
-        <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33.1 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.5 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 19.6-8 19.6-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.5 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.9 13.5-5L31.8 34c-2.1 1.4-4.7 2-7.8 2-5.2 0-9.5-2.9-11.2-7l-6.6 5C9.7 39.7 16.4 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.3 4.1-4.2 5.4l5.7 5c3.4-3.1 5.6-7.8 5.6-14.4 0-1.3-.1-2.7-.8-4z"/></svg>
-        <span data-i18n="index.google_belepes">Folytatás Google-fiókkal</span>
-      </button>
-    </div>
-
-    <!-- REGISZTRÁCIÓ -->
-    <div id="form-register" style="display:none;">
-      <!-- 2026-11-20: a fiók a közös Mr. Andrew's Hub-fiók; e-maillel a hubon jön létre (ott a regisztrációs
-           ajándék és a megerősítés), Google-lel itt is. Belépés után a tanári jog magától megjön. -->
-      <p class="jelszo-sugo" id="reg-hub-leiras" data-i18n="index.reg_hub_leiras">Egy fiókkal Mr. Andrew's összes appját használhatod. E-mail-címmel Mr. Andrew's Hubon hozod létre, utána itt ugyanazzal lépsz be.</p>
-      <a class="btn-primary" id="btn-hub-reg" href="#" data-i18n="index.reg_hub_gomb">Fiók létrehozása</a>
-      <div class="divider" data-i18n="index.vagy">vagy</div>
-      <button class="btn-google" id="btn-google-reg" onclick="googleLogin()">
-        <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33.1 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.5 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 19.6-8 19.6-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.5 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.9 13.5-5L31.8 34c-2.1 1.4-4.7 2-7.8 2-5.2 0-9.5-2.9-11.2-7l-6.6 5C9.7 39.7 16.4 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.3 4.1-4.2 5.4l5.7 5c3.4-3.1 5.6-7.8 5.6-14.4 0-1.3-.1-2.7-.8-4z"/></svg>
-        <span data-i18n="index.google_regisztracio">Regisztráció Google-fiókkal</span>
-      </button>
+    <!-- KIJELENTKEZVE (2026-11-30): a belépés és a regisztráció a hub közös modálján (js/belepo-modal.js, angolul;
+         Google, e-mail + jelszó, Privacy/Terms-hozzájárulás). Ez a kártya csak újra megnyitja. -->
+    <div id="kijelentkezve">
+      <h2 data-i18n="index.udvozles">Üdvözlünk</h2>
+      <p class="subtitle" data-i18n="index.alcim">Egy fiókkal Mr. Andrew's összes appját használhatod. Lépj be, vagy hozd létre a fiókodat az induláshoz.</p>
+      <button class="btn-primary" type="button" id="btn-belepes" data-i18n="index.ful_belepes">Belépés</button>
+      <button class="btn-google" type="button" id="btn-fiok" data-i18n="index.fiok_letrehozasa">Fiók létrehozása</button>
     </div>
 
     <!-- TANÁRI REGISZTRÁCIÓ: e-mail-megerősítés. A tanári jogot a szerver adja
@@ -135,23 +104,22 @@
 <script type="module">
   import { t, nyelv } from './js/i18n.js';
   import { hibaSzoveg } from './js/ui.js';
-  import { TANARI_ONREGISZTRACIO, HUB_URL } from './js/kornyezet.js';
+  import { TANARI_ONREGISZTRACIO } from './js/kornyezet.js';
   import {
-    auth, db, functions, googleProvider,
+    auth, db, functions,
     doc, getDoc, setDoc, updateDoc, serverTimestamp,
     onAuthStateChanged,
-    signInWithEmailAndPassword,
-    sendPasswordResetEmail,
     sendEmailVerification,
-    signInWithPopup,
     signOut,
     getRedirectResult,
     signInWithCustomToken,
     httpsCallable
   } from './js/firebase-config.js';
   import { swRegisztracio, telepitoSav } from './js/pwa.js';
-  // A hub közös belépési modulja (másolat: node scripts/hub-masolat.mjs; 2026-11-20).
-  import { hubAccountUrl, redeemSso, takeSsoCode } from './js/hub/sso.js';
+  // A hub közös belépési moduljai (másolat: node scripts/hub-masolat.mjs): egy kattintás a hubról (2026-11-20) és
+  // a közös belépő-modál (2026-11-30).
+  import { redeemSso, takeSsoCode } from './js/hub/sso.js';
+  import { belepoModal, hubHivas } from './js/belepo-modal.js';
 
   // Telepíthető alkalmazás: a service worker bejegyzése és a telepítő
   // sáv. Mindkettő hibatűrő – ha nem megy, a belépés attól működik.
@@ -159,7 +127,7 @@
   telepitoSav({ sav: 'telepito', gomb: 'btn-telepito', tipp: 'telepito-tipp' });
 
   // Egyszerre csak egy belépési folyamat futhat – megakadályozza, hogy
-  // az onAuthStateChanged és a getRedirectResult kétszer irányítson át.
+  // az onAuthStateChanged kétszer irányítson át.
   let folyamatban = false;
 
   // ── SEGÉDFÜGGVÉNYEK ──
@@ -175,32 +143,24 @@
     el.textContent = '';
   }
 
-  function setLoading(btnId, loading, label) {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    btn.disabled = loading;
-    btn.innerHTML = loading ? `<span class="spinner inline"></span>${t('kozos.betoltes')}` : label;
-  }
+  // ── A KÖZÖS MODÁL ──
+  // A nyitóoldal regisztrációs linkjei: #regisztracio és (régi) #tanar → a Create account fül.
+  const horgony = location.hash.replace('#', '');
+  const nyitoMod = (horgony === 'regisztracio' || horgony === 'tanar') ? 'signup' : 'signin';
+  document.getElementById('btn-belepes').addEventListener('click', () => belepoModal.open({ mode: 'signin' }));
+  document.getElementById('btn-fiok').addEventListener('click', () => belepoModal.open({ mode: 'signup' }));
 
-  // A regisztrációs űrlapon megadott név.
-  //
-  // Miért modul-szintű változó, és nem paraméter: a
-  // createUserWithEmailAndPassword azonnal kiváltja az onAuthStateChanged-et,
-  // ami előbb ér ide, mint a regisztráció saját ága – és ott nincs név.
-  // Korábban ezért lett minden email-regisztrációból "Névtelen".
-  let regisztracioNev = null;
-
-  // Most hoztuk létre a tanári fiókot: a megerősítő levelet egyszer magunk küldjük.
-  let ujTanariFiok = false;
-
-  let aktivFul = 'login';
-
-  // A regisztráció a hubon (2026-11-20): a gomb a hub regisztrációs oldalára visz. Hub-cím nélkül
-  // (helyi előnézet) csak a Google-os regisztráció marad. A hub a regisztráció után ide hoz vissza, belépve.
-  {
-    const hubReg = document.getElementById('btn-hub-reg');
-    if (/^https:\/\//.test(HUB_URL)) hubReg.href = hubAccountUrl({ signup: true, returnTo: `${location.origin}/belepes.html` }, HUB_URL);
-    else { hubReg.hidden = true; document.getElementById('reg-hub-leiras').hidden = true; }
+  // Kijelentkezett nézet: a kártya a két gombbal; az első alkalommal a modál magától is megnyílik.
+  let modalNyitva = false;
+  function kijelentkezettNezet() {
+    folyamatban = false;
+    document.getElementById('redirect-overlay').classList.remove('show');
+    document.getElementById('kijelentkezve').hidden = false;
+    for (const id of ['tanari-megerosites', 'nincs-jog']) document.getElementById(id).hidden = true;
+    if (!modalNyitva) {
+      modalNyitva = true;
+      belepoModal.open({ mode: nyitoMod });
+    }
   }
 
   // ── PROFIL LÉTREHOZÁS / LEKÉRÉS ──
@@ -208,10 +168,11 @@
   // óta nincs). Ahol az önkiszolgáló tanári regisztráció be van kapcsolva, minden
   // új fiók tanári kérelem (tanari_kerelem): a tanári jogot a szerver adja meg, ha
   // az e-mail-cím megerősített. Egyéb esetben az admin (Felhasználók oldal).
+  // A nevet a modál a regisztrációkor az Auth-profilba írja (displayName).
   async function ensureUserProfile(user) {
     const ref = doc(db, 'felhasznalok', user.uid);
     const snap = await getDoc(ref);
-    const nev = regisztracioNev || user.displayName || 'Névtelen';
+    const nev = user.displayName || 'Névtelen';
 
     if (!snap.exists()) {
       const tanariKerelem = TANARI_ONREGISZTRACIO;
@@ -222,15 +183,14 @@
         letrehozva: serverTimestamp(),
         ...(tanariKerelem ? { tanari_kerelem: true } : {})
       });
-      ujTanariFiok = tanariKerelem;
       return { szerep: 'nincs', tanariKerelem };
     }
 
-    // Önjavítás: ha a profil korábban név nélkül jött létre, de most
-    // tudjuk a nevet, pótoljuk. (A szabály a nev mező írását engedi.)
-    if (regisztracioNev && snap.data().nev === 'Névtelen') {
+    // Önjavítás: ha a profil név nélkül jött létre (a modál a nevet a fiók létrehozása után írja az
+    // Auth-profilba), de most már tudjuk, pótoljuk. (A szabály a nev mező írását engedi.)
+    if (user.displayName && snap.data().nev === 'Névtelen') {
       try {
-        await updateDoc(ref, { nev: regisztracioNev });
+        await updateDoc(ref, { nev: user.displayName });
       } catch (e) {
         console.error('Névpótlás nem sikerült:', e);
       }
@@ -248,12 +208,11 @@
   // Tanári jog nélküli, kérelem nélküli fiók: magyarázat, nem átirányítás
   // (a tanári oldal úgyis visszaküldené ide).
   function nincsJogNezet() {
-    for (const id of ['auth-fulek', 'form-login', 'form-register', 'auth-alcim']) {
-      document.getElementById(id).style.display = 'none';
-    }
+    document.getElementById('kijelentkezve').hidden = true;
     document.getElementById('nincs-jog').hidden = false;
   }
 
+  // Csak a modál kapuja (belepoModal.guard) után hívható: a hozzájárulás előbb, a tanári jog utána.
   async function belepesUtan(user) {
     if (folyamatban) return;
     folyamatban = true;
@@ -280,11 +239,10 @@
 
   // ── TANÁRI REGISZTRÁCIÓ BEFEJEZÉSE ──
   // Megerősített e-mail kell (Google-fióknál ez adott). A szerver az Auth
-  // rekordból ellenőrzi, nem a kliens állításából.
+  // rekordból ellenőrzi, nem a kliens állításából. A megerősítő levelet az e-mailes
+  // regisztrációkor a modál küldi (vissza ide, ?verified=1); innen csak újraküldés van.
   function tanariNezet(email) {
-    for (const id of ['auth-fulek', 'form-login', 'form-register', 'auth-alcim']) {
-      document.getElementById(id).style.display = 'none';
-    }
+    document.getElementById('kijelentkezve').hidden = true;
     document.getElementById('tanari-leiras').textContent = t('index.tanar_megerosites_leiras', { email: email || '' });
     document.getElementById('tanari-megerosites').hidden = false;
   }
@@ -299,7 +257,7 @@
 
   async function levelKuldes(user) {
     auth.languageCode = nyelv();   // a levél a felület nyelvén érkezzen
-    await sendEmailVerification(user, { url: `${location.origin}/belepes.html` });
+    await sendEmailVerification(user, { url: `${location.origin}/belepes.html?verified=1` });
   }
 
   async function tanariBefejezes(user) {
@@ -317,15 +275,6 @@
     }
 
     tanariNezet(user.email);
-    if (ujTanariFiok) {
-      ujTanariFiok = false;
-      try {
-        await levelKuldes(user);
-        showMsg(t('index.tanar_level_elkuldve'), 'success');
-      } catch (e) {
-        showMsg(translateError(e.code));
-      }
-    }
   }
 
   window.tanariKesz = async () => {
@@ -367,115 +316,53 @@
   // ── EGY KATTINTÁS A HUBRÓL (2026-11-20) ──
   // A hub „Open app” gombja /belepes.html#sso=<kód>-dal nyit: a kódot a hub redeemSsoCode functionje custom
   // tokenre cseréli (claims nélkül: a meglévő szerep-claim marad), és a szokásos belépés utáni út fut le.
+  // A modál előtt fut: amíg a kód beváltása tart, a modál nem nyílik meg magától.
+  let ssoFolyamatban = false;
   {
     const ssoKod = takeSsoCode();
     if (ssoKod) {
+      ssoFolyamatban = true;
       document.getElementById('redirect-overlay').classList.add('show');
       redeemSso({
         code: ssoKod,
-        redeem: (d) => httpsCallable(functions, 'redeemSsoCode')(d).then((r) => r.data),
+        redeem: (d) => hubHivas('redeemSsoCode', d),
         signIn: (token) => signInWithCustomToken(auth, token),
       }).catch((e) => {
         console.warn('Hub-belépés:', e?.code || e?.message);
-        document.getElementById('redirect-overlay').classList.remove('show');
+        ssoFolyamatban = false;
+        if (!auth.currentUser) kijelentkezettNezet();
       });
     }
   }
 
-  // ── MÁR BE VAN LÉPVE? ──
-  onAuthStateChanged(auth, (user) => {
-    if (user) belepesUtan(user).catch((e) => console.error('Auth state hiba:', e));
+  // ── BELÉPÉS ÁLLAPOTA ──
+  // Minden belépés (modál, a hubról hozott kód, megmaradt munkamenet, Google-átirányítás) ide fut be: előbb a
+  // hozzájárulás (a modál kapuja), csak utána a profil és a tanári jog (tanariRegisztracio).
+  onAuthStateChanged(auth, async (user) => {
+    try {
+      if (!(await belepoModal.guard(user))) {
+        // a beváltás alatti első (üres) állapotnál még ne nyissuk meg a modált
+        if (!user && ssoFolyamatban) return;
+        kijelentkezettNezet();
+        return;
+      }
+      ssoFolyamatban = false;
+      await belepesUtan(user);
+    } catch (e) {
+      console.error('Auth state hiba:', e);
+      showMsg(hibaSzoveg(e));
+    }
   });
 
-  // ── GOOGLE REDIRECT VISSZATÉRÉS (ha egyszer popup helyett redirectre váltunk) ──
+  // ── GOOGLE-ÁTIRÁNYÍTÁS (a modál felugró ablak helyett erre vált, ha a böngésző tiltja) ──
+  // A belépett fiókot az onAuthStateChanged viszi tovább (a kapun át); itt csak a hibát mutatjuk.
   try {
-    const result = await getRedirectResult(auth);
-    if (result?.user) await belepesUtan(result.user);
+    await getRedirectResult(auth);
   } catch (e) {
     if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
       showMsg(translateError(e.code));
     }
   }
-
-  // ── FÜLVÁLTÁS ──
-  window.switchTab = (tab) => {
-    const isLogin = tab === 'login';
-    aktivFul = isLogin ? 'login' : 'register';
-    document.getElementById('form-login').style.display = isLogin ? 'block' : 'none';
-    document.getElementById('form-register').style.display = isLogin ? 'none' : 'block';
-    document.getElementById('tab-login').classList.toggle('active', isLogin);
-    document.getElementById('tab-register').classList.toggle('active', !isLogin);
-    clearMsg();
-  };
-
-  // A nyitóoldalról érkező közvetlen linkek: #regisztracio és (régi) #tanar → a regisztrációs fül.
-  const horgony = location.hash.replace('#', '');
-  if (horgony === 'regisztracio' || horgony === 'tanar') window.switchTab('register');
-
-  // ── EMAIL BELÉPÉS ──
-  window.emailLogin = async () => {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
-    if (!email || !password) { showMsg(t('index.tolts_ki')); return; }
-    setLoading('btn-login', true, t('index.ful_belepes'));
-    try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      await belepesUtan(cred.user);
-    } catch (e) {
-      showMsg(translateError(e.code));
-      setLoading('btn-login', false, t('index.ful_belepes'));
-    }
-  };
-
-  // ── ELFELEJTETT JELSZÓ ──
-  // A válasz mindig ugyanaz, hogy ne derüljön ki, melyik cím regisztrált.
-  window.elfelejtettJelszo = async () => {
-    const email = document.getElementById('login-email').value.trim();
-    clearMsg();
-    if (!email) { showMsg(t('index.elfelejtett_cim_kell')); return; }
-    try {
-      auth.languageCode = nyelv();
-      await sendPasswordResetEmail(auth, email);
-      showMsg(t('index.elfelejtett_elkuldve'), 'success');
-    } catch (e) {
-      if (['auth/invalid-email', 'auth/network-request-failed', 'auth/too-many-requests'].includes(e.code)) {
-        showMsg(translateError(e.code));
-      } else {
-        showMsg(t('index.elfelejtett_elkuldve'), 'success');
-      }
-    }
-  };
-
-  // ── GOOGLE BELÉPÉS ──
-  // A belépő és a regisztrációs fülről ugyanaz: új fióknál tanári kérelem
-  // (a Google-fiók e-mail-címe megerősített, a tanári jog azonnal megjön).
-  window.googleLogin = async () => {
-    const btnLogin = document.getElementById('btn-google-login');
-    const btnReg = document.getElementById('btn-google-reg');
-    if (btnLogin) btnLogin.disabled = true;
-    if (btnReg) btnReg.disabled = true;
-    clearMsg();
-
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      await belepesUtan(result.user);
-    } catch (e) {
-      // A felhasználó bezárta a popupot – ez nem hiba
-      if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-        showMsg(translateError(e.code));
-      }
-      if (btnLogin) btnLogin.disabled = false;
-      if (btnReg) btnReg.disabled = false;
-    }
-  };
-
-  // ── ENTER ──
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    if (!document.getElementById('tanari-megerosites').hidden || !document.getElementById('nincs-jog').hidden) return;
-    const loginVisible = document.getElementById('form-login').style.display !== 'none';
-    if (loginVisible) window.emailLogin();
-  });
 
   // ── HIBAFORDÍTÁS ──
   function translateError(code) {
