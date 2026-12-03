@@ -1777,3 +1777,24 @@ details.beadott-szoveg:not([open]) > summary.panel-header { border-bottom: 0; }
   .tar-elonezet { grid-template-columns: 1fr; padding: 1rem; }
   .tar-fejlec-ikon { font-size: 2.1rem; }
 }
+
+/* ── Feladat-mappák (feladatok.html, 2026-12-03) ── */
+.mappa-sav { padding: 1rem 1.5rem 0.25rem; border-bottom: 1.5px solid var(--border); }
+.mappa-sav .szuro { margin-bottom: 0.6rem; }
+.mappa-szam {
+  display: inline-block; min-width: 1.4em; padding: 0 0.35em; margin-left: 0.2rem;
+  border-radius: 10px; background: var(--border); color: var(--ink);
+  font-size: 0.75rem; text-align: center;
+}
+.mappa-btn.active .mappa-szam { background: rgba(255, 255, 255, 0.25); color: inherit; }
+.mappa-muveletek { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
+.mappa-tipp { font-size: 0.78rem; margin-bottom: 0.6rem; }
+/* Áthúzás közben a célok kiemelve */
+.mappa-sav.huzas-alatt .mappa-btn[data-cel] { border-style: dashed; border-color: var(--accent); }
+.mappa-sav .mappa-btn.cel-felett { background: var(--accent); border-color: var(--accent); color: #fff; }
+.list-card[draggable="true"] { cursor: grab; }
+.list-card.huzva { opacity: 0.45; }
+.mappa-valaszto {
+  max-width: 180px; padding: 0.15rem 0.4rem; font-size: 0.78rem;
+  border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit;
+}

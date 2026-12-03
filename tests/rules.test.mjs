@@ -622,6 +622,42 @@ test("a tanár törölheti a saját sablonját, idegen nem", async () => {
 });
 
 // ══════════════════════════════════════════
+// FELADAT-MAPPÁK (2026-12-03)
+// ══════════════════════════════════════════
+
+test("mappa: a tanár létrehozza, átnevezi és törli a sajátját; más nem", async () => {
+  const { serverTimestamp } = await import("firebase/firestore");
+  const uj = (felul = {}) => ({ tanar_id: TANAR, nev: "10.A", letrehozva: serverTimestamp(), ...felul });
+  await assertSucceeds(setDoc(doc(tanar(), "mappak", "m1"), uj()));
+  await assertFails(setDoc(doc(tanar(), "mappak", "m2"), uj({ tanar_id: TANAR2 })));
+  await assertFails(setDoc(doc(tanar(), "mappak", "m3"), uj({ nev: "" })));
+  await assertFails(setDoc(doc(tanar(), "mappak", "m4"), uj({ nev: "x".repeat(61) })));
+  await assertFails(setDoc(doc(tanar(), "mappak", "m5"), uj({ szin: "piros" })));
+  await assertFails(setDoc(doc(diak(), "mappak", "m6"), uj()));
+
+  await assertSucceeds(getDoc(doc(tanar(), "mappak", "m1")));
+  await assertSucceeds(getDocs(query(collection(tanar(), "mappak"), where("tanar_id", "==", TANAR))));
+  await assertFails(getDoc(doc(tanar2(), "mappak", "m1")));
+
+  await assertSucceeds(updateDoc(doc(tanar(), "mappak", "m1"), { nev: "Érettségi" }));
+  await assertFails(updateDoc(doc(tanar(), "mappak", "m1"), { tanar_id: TANAR2 }));
+  await assertFails(updateDoc(doc(tanar2(), "mappak", "m1"), { nev: "Elrabolva" }));
+
+  await assertFails(deleteDoc(doc(tanar2(), "mappak", "m1")));
+  await assertSucceeds(deleteDoc(doc(tanar(), "mappak", "m1")));
+});
+
+test("feladat: mappába tehető és kivehető; a mappa_id csak rövid szöveg vagy null", async () => {
+  await assertSucceeds(setDoc(doc(tanar(), "feladatok", "f-mappas"), ujFeladat({ mappa_id: "m1" })));
+  await assertFails(setDoc(doc(tanar(), "feladatok", "f-rossz"), ujFeladat({ mappa_id: 5 })));
+  await assertFails(setDoc(doc(tanar(), "feladatok", "f-rossz"), ujFeladat({ mappa_id: "" })));
+  await assertSucceeds(updateDoc(doc(tanar(), "feladatok", FELADAT), { mappa_id: "m2" }));
+  await assertSucceeds(updateDoc(doc(tanar(), "feladatok", FELADAT), { mappa_id: null }));
+  await assertFails(updateDoc(doc(tanar(), "feladatok", FELADAT), { mappa_id: "x".repeat(101) }));
+  await assertFails(updateDoc(doc(tanar2(), "feladatok", FELADAT), { mappa_id: "m2" }));
+});
+
+// ══════════════════════════════════════════
 // BEADÁSOK
 // ══════════════════════════════════════════
 

@@ -82,6 +82,11 @@
           <input type="text" id="f-cim" placeholder="Pl. Essay writing – My hometown" data-i18n-placeholder="fel.cim_pelda" maxlength="200" />
         </div>
 
+        <div class="form-group" id="mappa-csoport" style="display:none;">
+          <label for="f-mappa" data-i18n="fel.mappa_label">Mappa</label>
+          <select id="f-mappa" style="max-width:240px;"></select>
+        </div>
+
         <div class="form-group">
           <label id="feladatlap-cimke" data-i18n="fel.feladatlap_iras">Feladatlap (kép vagy PDF, nem kötelező)</label>
           <div class="upload-zone" id="upload-zone">
@@ -207,7 +212,12 @@
 
     <!-- LISTA -->
     <div class="panel">
-      <div class="panel-header"><h2 data-i18n="fel.lista_cim">📋 Feladatok</h2></div>
+      <div class="panel-header">
+        <h2 data-i18n="fel.lista_cim">📋 Feladatok</h2>
+        <button class="btn-sm" id="btn-uj-mappa" data-i18n="fel.mappa_uj">📁 Új mappa</button>
+      </div>
+      <!-- Mappák (2026-12-03): a tanár saját mappái; a kártyákat rá lehet húzni egy mappára -->
+      <div class="mappa-sav" id="mappa-sav" style="display:none;"></div>
       <div class="panel-body flush">
         <div id="lista"><div class="empty-state bare"><p data-i18n="kozos.betoltes">Betöltés...</p></div></div>
       </div>
@@ -242,7 +252,7 @@
   import {
     db, storage, functions, httpsCallable,
     collection, doc, getDocs, addDoc, updateDoc, deleteDoc,
-    query, where, orderBy, onSnapshot, serverTimestamp, Timestamp,
+    query, where, orderBy, onSnapshot, serverTimestamp, Timestamp, writeBatch,
     storageRef, uploadBytes, getDownloadURL
   } from './js/firebase-config.js';
 
@@ -288,6 +298,20 @@
 
   // A lista dokumentumai, hogy szerkesztéskor ne kelljen újra lekérni
   const feladatok = {};
+  // A lista sorrendje (letrehozva szerint csökkenő) – a mappaszűrő ebből válogat
+  let feladatSorrend = [];
+
+  // ── MAPPÁK (2026-12-03) ──
+  // A tanár saját mappái (mappak/{id}: tanar_id, nev); a feladat mappa_id mezője mutat rájuk.
+  // Az aktív nézet: '*' = összes, '-' = mappán kívül, egyébként egy mappa azonosítója.
+  const MAPPA_OSSZES = '*';
+  const MAPPA_NELKUL = '-';
+  const MAPPA_KULCS = 'wr.feladatMappa';
+  const mappak = {};
+  let mappaSorrend = [];
+  let mappakBetoltve = false;
+  let aktivMappa = (() => { try { return localStorage.getItem(MAPPA_KULCS) || MAPPA_OSSZES; } catch { return MAPPA_OSSZES; } })();
+  const fMappa = document.getElementById('f-mappa');
 
   // Az Érettségi feladattárból készült feladat eredetjelzője (rubrika.tar = { id, verzio }). Az űrlap nem
   // mutatja és nem írja, de szerkesztéskor és másoláskor megőrizzük: ebből tudja a tár, hogy a feladat elkészült.
@@ -352,6 +376,8 @@
 
     rubrikaKitolt(f.rubrika || {});
     tarEredet = f.rubrika?.tar || null;
+    // Törölt mappára mutató feladat mappán kívül látszik (a mentés ezt rögzíti is).
+    fMappa.value = f.mappa_id && mappak[f.mappa_id] ? f.mappa_id : '';
     document.getElementById('r-leiras').value = f.rubrika?.feladat_leiras || '';
     kimenetEl.value = f.rubrika?.kimeneti_nyelv || 'hu';
     skalaUi.kitolt(f.rubrika);
@@ -843,6 +869,9 @@
         // tanar_id szándékosan nem változtatható.
         const feladatRef = doc(db, 'feladatok', szerkesztesId);
         const mezok = { cim, hatarido, rubrika };
+        // A mappa csak változáskor kerül az írásba (régi szabályokkal a mező nélküli mentés is átmegy).
+        const ujMappa = fMappa.value || null;
+        if ((feladatok[szerkesztesId]?.mappa_id || null) !== ujMappa) mezok.mappa_id = ujMappa;
         // A feladatlap cseréje (a szerkesztő ígéri): az új path/url is mentődik.
         if (fajlPath) {
           mezok.feladatlap = {
@@ -861,6 +890,7 @@
           rubrika,
           letrehozva: serverTimestamp()
         };
+        if (fMappa.value) feladat.mappa_id = fMappa.value;
 
         // A feladatlap NEM kötelező. Ha nincs, a mező egyszerűen nem
         // kerül a dokumentumba: egy { path: null, url: undefined } a
@@ -908,6 +938,7 @@
     fajlPath = null;
     fajlUrl = null;
     tarEredet = null;
+    fMappa.value = mappak[aktivMappa] ? aktivMappa : '';
     document.getElementById('fajl-hint').style.display = 'none';
     alapSzempontok();
     sablonValaszto.value = '';
@@ -1021,6 +1052,115 @@
     if (tarbolJott) uzenet('form-msg', t('fel.tarbol_kesz'), 'success');
   }
 
+  // A feladat mappája a megjelenítéshez: törölt vagy ismeretlen mappa = mappán kívül.
+  const feladatMappaja = (f) => (f.mappa_id && mappak[f.mappa_id] ? f.mappa_id : MAPPA_NELKUL);
+
+  function aktivMappaAllit(m) {
+    aktivMappa = m;
+    try { localStorage.setItem(MAPPA_KULCS, m); } catch { /* privát ablak: nem baj */ }
+    listaRajzol();
+    // Új feladat ebbe a mappába kerül, ha épp nincs nyitva szerkesztés
+    if (!nyitva) fMappa.value = mappak[m] ? m : '';
+  }
+
+  // A mappaválasztó az űrlapon: csak akkor látszik, ha van mappa.
+  function urlapMappaFrissit() {
+    const elozo = fMappa.value;
+    fMappa.innerHTML = `<option value="">${esc(t('fel.mappa_nincs'))}</option>` +
+      mappaSorrend.map((id) => `<option value="${esc(id)}">${esc(mappak[id].nev)}</option>`).join('');
+    fMappa.value = mappak[elozo] ? elozo : (!nyitva && mappak[aktivMappa] ? aktivMappa : '');
+    document.getElementById('mappa-csoport').style.display = mappaSorrend.length ? '' : 'none';
+  }
+
+  function mappaSavRajzol() {
+    const sav = document.getElementById('mappa-sav');
+    if (!mappaSorrend.length) { sav.style.display = 'none'; sav.innerHTML = ''; return; }
+    const darab = { [MAPPA_OSSZES]: feladatSorrend.length, [MAPPA_NELKUL]: 0 };
+    for (const id of feladatSorrend) {
+      const m = feladatMappaja(feladatok[id]);
+      darab[m] = (darab[m] || 0) + 1;
+    }
+    // data-mappa: a szűrő célja; data-cel: ide lehet húzni egy feladatot (az „Összes”-re nem)
+    const gomb = (m, felirat, cel) => `
+      <button class="szuro-btn mappa-btn${aktivMappa === m ? ' active' : ''}" data-mappa="${esc(m)}"${cel ? ` data-cel="${esc(m)}"` : ''}>
+        ${esc(felirat)} <span class="mappa-szam">${darab[m] || 0}</span>
+      </button>`;
+    const nyitott = mappak[aktivMappa];
+    sav.innerHTML = `
+      <div class="szuro mappa-szuro">
+        ${gomb(MAPPA_OSSZES, t('fel.mappa_osszes'), false)}
+        ${mappaSorrend.map((id) => gomb(id, `📁 ${mappak[id].nev}`, true)).join('')}
+        ${gomb(MAPPA_NELKUL, t('fel.mappa_nelkul'), true)}
+      </div>
+      ${nyitott ? `<div class="mappa-muveletek">
+        <button class="btn-sm" data-mappa-akcio="atnevez">${t('fel.mappa_atnevez')}</button>
+        <button class="btn-sm danger" data-mappa-akcio="torol">${t('fel.mappa_torol')}</button>
+      </div>` : ''}
+      <p class="halvany mappa-tipp">${esc(t('fel.mappa_tipp'))}</p>`;
+    sav.style.display = '';
+  }
+
+  function kartya(id) {
+    const f = feladatok[id];
+    const r = f.rubrika || {};
+    const m = feladatMappaja(f);
+    const mappaValaszto = mappaSorrend.length ? `
+      <select class="mappa-valaszto" data-id="${esc(id)}" aria-label="${esc(t('fel.mappa_aria'))}" title="${esc(t('fel.mappa_aria'))}">
+        <option value="">${esc(t('fel.mappa_nincs'))}</option>
+        ${mappaSorrend.map((mid) => `<option value="${esc(mid)}"${mid === m ? ' selected' : ''}>📁 ${esc(mappak[mid].nev)}</option>`).join('')}
+      </select>` : '';
+    return `
+      <div class="list-card"${mappaSorrend.length ? ` draggable="true"` : ''} data-kartya="${esc(id)}">
+        <div>
+          <h3>${esc(f.cim)}</h3>
+          <div class="list-card-meta">
+            <span>${esc(nyelvNev(r.nyelv || 'angol'))} · ${esc(tipusNev(r.tipus || '–'))} · ${esc(szintNev(r.szint || '–'))}</span>
+            ${f.hatarido ? `<span>⏰ ${datum(f.hatarido)}</span>` : ''}
+            <span class="badge ${f.aktiv ? 'aktiv' : 'inaktiv'}">
+              ${f.aktiv ? t('osztalyok.aktiv') : t('osztalyok.zart')}
+            </span>
+            ${mappaValaszto}
+          </div>
+        </div>
+        <div class="list-card-actions">
+          <button class="btn-sm kiemelt" data-akcio="link" data-id="${esc(id)}" title="${esc(t('fel.tipp_link'))}">${t('fel.link_gomb')}</button>
+          <button class="btn-sm" data-akcio="vetit" data-id="${esc(id)}" title="${esc(t('fel.tipp_vetit'))}">👁</button>
+          <button class="btn-sm" data-akcio="elemzes" data-id="${esc(id)}" title="${esc(t('fel.tipp_elemzes'))}">📊</button>
+          <button class="btn-sm" data-akcio="szerkeszt" data-id="${esc(id)}" title="${esc(t('fel.tipp_szerkeszt'))}">✏️</button>
+          <button class="btn-sm" data-akcio="masolas" data-id="${esc(id)}" title="${esc(t('fel.tipp_masolas'))}" aria-label="${esc(t('fel.tipp_masolas'))}">📄</button>
+          <button class="btn-sm" data-akcio="toggle" data-id="${esc(id)}" data-aktiv="${f.aktiv ? '1' : '0'}">
+            ${f.aktiv ? t('osztalyok.zaras_gomb') : t('osztalyok.nyitas_gomb')}
+          </button>
+          <button class="btn-sm danger" data-akcio="torol" data-id="${esc(id)}" title="${esc(t('fel.tipp_torol'))}">🗑</button>
+        </div>
+      </div>`;
+  }
+
+  let feladatokBetoltve = false;
+
+  function listaRajzol() {
+    if (!feladatokBetoltve) return;
+    // Törölt (vagy másik gépen törölt) mappa nézetéből vissza az összesre
+    if (mappakBetoltve && aktivMappa !== MAPPA_OSSZES && aktivMappa !== MAPPA_NELKUL && !mappak[aktivMappa]) {
+      aktivMappa = MAPPA_OSSZES;
+    }
+    // Mappák nélkül nincs szűrés (a mentett nézet ne rejtsen el semmit)
+    const szur = mappaSorrend.length && aktivMappa !== MAPPA_OSSZES;
+    mappaSavRajzol();
+
+    if (!feladatSorrend.length) {
+      lista.innerHTML = `<div class="empty-state bare">
+        <div class="empty-icon">📭</div><p>${t('fel.nincs_feladat')}</p></div>`;
+      return;
+    }
+    const lathato = szur
+      ? feladatSorrend.filter((id) => feladatMappaja(feladatok[id]) === aktivMappa)
+      : feladatSorrend;
+    lista.innerHTML = lathato.length
+      ? lathato.map(kartya).join('')
+      : `<div class="empty-state bare"><div class="empty-icon">📁</div><p>${esc(t('fel.mappa_ures'))}</p></div>`;
+  }
+
   onSnapshot(
     query(
       collection(db, 'feladatok'),
@@ -1028,40 +1168,13 @@
       orderBy('letrehozva', 'desc')
     ),
     (snap) => {
-      if (snap.empty) {
-        lista.innerHTML = `<div class="empty-state bare">
-          <div class="empty-icon">📭</div><p>${t('fel.nincs_feladat')}</p></div>`;
-        return;
-      }
-      lista.innerHTML = snap.docs.map((d) => {
-        const f = d.data();
-        feladatok[d.id] = f;   // szerkesztéshez / kiadáshoz
-        const r = f.rubrika || {};
-        return `
-          <div class="list-card">
-            <div>
-              <h3>${esc(f.cim)}</h3>
-              <div class="list-card-meta">
-                <span>${esc(nyelvNev(r.nyelv || 'angol'))} · ${esc(tipusNev(r.tipus || '–'))} · ${esc(szintNev(r.szint || '–'))}</span>
-                ${f.hatarido ? `<span>⏰ ${datum(f.hatarido)}</span>` : ''}
-                <span class="badge ${f.aktiv ? 'aktiv' : 'inaktiv'}">
-                  ${f.aktiv ? t('osztalyok.aktiv') : t('osztalyok.zart')}
-                </span>
-              </div>
-            </div>
-            <div class="list-card-actions">
-              <button class="btn-sm kiemelt" data-akcio="link" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_link'))}">${t('fel.link_gomb')}</button>
-              <button class="btn-sm" data-akcio="vetit" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_vetit'))}">👁</button>
-              <button class="btn-sm" data-akcio="elemzes" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_elemzes'))}">📊</button>
-              <button class="btn-sm" data-akcio="szerkeszt" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_szerkeszt'))}">✏️</button>
-              <button class="btn-sm" data-akcio="masolas" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_masolas'))}" aria-label="${esc(t('fel.tipp_masolas'))}">📄</button>
-              <button class="btn-sm" data-akcio="toggle" data-id="${esc(d.id)}" data-aktiv="${f.aktiv ? '1' : '0'}">
-                ${f.aktiv ? t('osztalyok.zaras_gomb') : t('osztalyok.nyitas_gomb')}
-              </button>
-              <button class="btn-sm danger" data-akcio="torol" data-id="${esc(d.id)}" title="${esc(t('fel.tipp_torol'))}">🗑</button>
-            </div>
-          </div>`;
-      }).join('');
+      for (const k of Object.keys(feladatok)) delete feladatok[k];
+      feladatSorrend = snap.docs.map((d) => {
+        feladatok[d.id] = d.data();   // szerkesztéshez / kiadáshoz
+        return d.id;
+      });
+      feladatokBetoltve = true;
+      listaRajzol();
       nyitandoMegnyit();
     },
     (e) => {
@@ -1069,6 +1182,137 @@
       lista.innerHTML = `<div class="empty-state bare"><p>${t('jav.betoltesi_hiba')}</p></div>`;
     }
   );
+
+  onSnapshot(
+    query(collection(db, 'mappak'), where('tanar_id', '==', user.uid)),
+    (snap) => {
+      for (const k of Object.keys(mappak)) delete mappak[k];
+      for (const d of snap.docs) mappak[d.id] = { nev: d.data().nev || '' };
+      mappaSorrend = Object.keys(mappak).sort((a, b) =>
+        mappak[a].nev.localeCompare(mappak[b].nev, nyelv(), { numeric: true, sensitivity: 'base' }));
+      mappakBetoltve = true;
+      urlapMappaFrissit();
+      listaRajzol();
+    },
+    (e) => console.error(e)
+  );
+
+  // A mappa neve: 1–60 karakter (a szabály is ezt nézi)
+  function mappaNevKer(kerdes, alap = '') {
+    const nev = (prompt(kerdes, alap) || '').trim();
+    if (!nev) return null;
+    if (nev.length > 60) { alert(t('fel.mappa_nev_hosszu')); return null; }
+    return nev;
+  }
+
+  document.getElementById('btn-uj-mappa').addEventListener('click', async (e) => {
+    const nev = mappaNevKer(t('fel.mappa_nev_prompt'));
+    if (!nev) return;
+    e.currentTarget.disabled = true;
+    try {
+      const ref = await addDoc(collection(db, 'mappak'), {
+        tanar_id: user.uid, nev, letrehozva: serverTimestamp()
+      });
+      aktivMappaAllit(ref.id);
+    } catch (err) {
+      alert(t('osztalyok.hiba', { ok: hibaSzoveg(err) }));
+    } finally {
+      document.getElementById('btn-uj-mappa').disabled = false;
+    }
+  });
+
+  // Feladat áthelyezése (a kártya választójából vagy áthúzással)
+  async function feladatMappaba(id, mappaId) {
+    if (!feladatok[id]) return;
+    const uj = mappak[mappaId] ? mappaId : null;
+    if ((feladatok[id].mappa_id || null) === uj) return;
+    try {
+      await updateDoc(doc(db, 'feladatok', id), { mappa_id: uj });
+    } catch (err) {
+      alert(t('osztalyok.hiba', { ok: hibaSzoveg(err) }));
+      listaRajzol();
+    }
+  }
+
+  const mappaSav = document.getElementById('mappa-sav');
+
+  mappaSav.addEventListener('click', async (e) => {
+    const szuro = e.target.closest('button[data-mappa]');
+    if (szuro) { aktivMappaAllit(szuro.dataset.mappa); return; }
+
+    const b = e.target.closest('button[data-mappa-akcio]');
+    const id = aktivMappa;
+    if (!b || !mappak[id]) return;
+
+    if (b.dataset.mappaAkcio === 'atnevez') {
+      const nev = mappaNevKer(t('fel.mappa_atnevez_prompt'), mappak[id].nev);
+      if (!nev || nev === mappak[id].nev) return;
+      try {
+        await updateDoc(doc(db, 'mappak', id), { nev });
+      } catch (err) {
+        alert(t('osztalyok.hiba', { ok: hibaSzoveg(err) }));
+      }
+      return;
+    }
+
+    if (b.dataset.mappaAkcio === 'torol') {
+      const benne = feladatSorrend.filter((fid) => feladatok[fid].mappa_id === id);
+      if (!confirm(t('fel.mappa_torles_kerdes', { nev: mappak[id].nev, db: benne.length }))) return;
+      b.disabled = true;
+      try {
+        // Előbb a feladatok kerülnek mappán kívülre, aztán törlődik a mappa (egy kötegben legfeljebb 500 írás)
+        for (let i = 0; i < benne.length; i += 400) {
+          const koteg = writeBatch(db);
+          for (const fid of benne.slice(i, i + 400)) koteg.update(doc(db, 'feladatok', fid), { mappa_id: null });
+          await koteg.commit();
+        }
+        await deleteDoc(doc(db, 'mappak', id));
+        aktivMappaAllit(MAPPA_OSSZES);
+      } catch (err) {
+        b.disabled = false;
+        alert(t('osztalyok.hiba', { ok: hibaSzoveg(err) }));
+      }
+    }
+  });
+
+  // ── Áthúzás: kártya → mappa gomb ──
+  lista.addEventListener('dragstart', (e) => {
+    const k = e.target.closest?.('[data-kartya]');
+    if (!k) return;
+    e.dataTransfer.setData('text/x-wr-feladat', k.dataset.kartya);
+    e.dataTransfer.effectAllowed = 'move';
+    k.classList.add('huzva');
+    mappaSav.classList.add('huzas-alatt');
+  });
+  lista.addEventListener('dragend', (e) => {
+    e.target.closest?.('[data-kartya]')?.classList.remove('huzva');
+    mappaSav.classList.remove('huzas-alatt');
+    mappaSav.querySelectorAll('.cel-felett').forEach((x) => x.classList.remove('cel-felett'));
+  });
+  mappaSav.addEventListener('dragover', (e) => {
+    const cel = e.target.closest('[data-cel]');
+    if (!cel || !e.dataTransfer.types.includes('text/x-wr-feladat')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    cel.classList.add('cel-felett');
+  });
+  mappaSav.addEventListener('dragleave', (e) => {
+    const cel = e.target.closest('[data-cel]');
+    if (cel && !cel.contains(e.relatedTarget)) cel.classList.remove('cel-felett');
+  });
+  mappaSav.addEventListener('drop', (e) => {
+    const cel = e.target.closest('[data-cel]');
+    const id = e.dataTransfer.getData('text/x-wr-feladat');
+    if (!cel || !id) return;
+    e.preventDefault();
+    cel.classList.remove('cel-felett');
+    feladatMappaba(id, cel.dataset.cel === MAPPA_NELKUL ? null : cel.dataset.cel);
+  });
+
+  lista.addEventListener('change', (e) => {
+    const v = e.target.closest('select.mappa-valaszto');
+    if (v) feladatMappaba(v.dataset.id, v.value || null);
+  });
 
   lista.addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-akcio]');

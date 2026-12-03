@@ -8,7 +8,23 @@ folytatni, és mi a következő lépés. (Az 1–5. pont régebbi részei a `wri
 a fenti 0000–00. pont az érvényes.) A program működéséről a
 [`mukodesi-leiras.md`](mukodesi-leiras.md) szól (a 13. fejezet a kétnyelvűségről).*
 
-## Érettségi feladattár (2026-11-25 terv; 2026-11-26 óta ÉLESBEN, `v2.4.0`)
+## Feladat-mappák (2026-12-03) – kész, NINCS kiadva, NINCS commitolva
+
+A Feladatok lapon a tanár mappákat hoz létre („📁 Új mappa”), átnevezi és törli őket; a feladatot a kártyáján lévő
+mappaválasztóval vagy áthúzással teszi mappába, és az űrlapon is választhat mappát (új feladat az épp nyitott mappába
+kerül). A mappasáv szűr: Összes / mappák / Mappán kívül, darabszámmal; a választott nézetet a böngésző megjegyzi.
+Adat: új `mappak/{id}` gyűjtemény (`tanar_id`, `nev` 1–60, `letrehozva`) és a feladat `mappa_id` mezője
+(string vagy null); mappatörléskor a feladatok megmaradnak, mappán kívülre kerülnek. Részletek: `adatmodell.md`.
+Csak a `main`-en (új funkció, a pilotra nem kerül).
+
+**Kiadás sorrendje:** (1) a hub repójában (`D:/dev/Edtechhub`, ugyanezek a módosítások: `firestore.rules`,
+`functions/user-data.js` – a fióktörlés és az adatexport a `mappak`-at is kezeli –, teszt és spec) a szabályok
+telepítése (`firestore:rules`) és a hub functions; (2) utána a WR hosting. Fordítva a mappa létrehozása
+jogosultsághibát ad (a meglévő funkciók nem romlanak el: szerkesztéskor a `mappa_id` csak változáskor íródik).
+Tesztek: `rules` (emulátorral, 81/81, 2 új), `i18n`, a hubban `user-data` (10/10). Helyi, Firebase-helyettesítős
+próbaoldalon asztali és telefonos méretben, magyarul és angolul ellenőrizve; élő adatbázissal még nem.
+
+ 2026-11-26 óta ÉLESBEN, `v2.4.0`)
 
 A kétszintű angol érettségi írásfeladatai (2005–2026) közös, Hub passos tárba kerülnek; a tanár egy kattintással
 feladatot készít belőlük, négy érettségi sablonnal. A kinyerés formátuma és a lépések:
@@ -744,3 +760,4 @@ EU-garancia, a Cloud-oldali platformon (a Vertex AI új neve) van EU-végpont.
   sztringben visszatérő karakterré (backspace) alakul – reguláris kifejezéseknél nyers
   sztringet (`r"..."`) használj.
 - A repo CRLF/LF vegyes; a Git figyelmeztet, de ez ártalmatlan.
+## Érettségi feladattár (2026-11-25 terv;

@@ -279,6 +279,21 @@ A kifejtős mód (`rubrika.mod: 'kifejtos'`) megoldókulcsa – a teljes leírá
 - A feladat és a kulcsa **egy batch-ben** mentődik; a kulcs szabálya ezért
   `getAfter()`-rel nézi a feladat tanárát.
 
+### `mappak/{mappaId}` (2026-12-03)
+
+A tanár saját mappái a Feladatok listához. A feladat `mappa_id` mezője (string vagy null)
+mutat a mappára; hiányzó vagy törölt mappa = „Mappán kívül”.
+
+| mező | típus | megjegyzés |
+|---|---|---|
+| `tanar_id` | string (uid) | |
+| `nev` | string | 1–60 karakter |
+| `letrehozva` | timestamp | |
+
+- **olvasás/írás/törlés:** csak a tulajdonos tanár, kliensről. Törléskor a kliens előbb a
+  mappa feladatait teszi mappán kívülre (`mappa_id: null`), aztán törli a mappát.
+- A hub fióktörlése és adatexportja (`functions/user-data.js`, `OWNED`) a `mappak`-at is kezeli.
+
 ### `rubrikak/{sablonId}`
 
 A tanár elmentett értékelési sablonjai, hogy ne kelljen minden

@@ -712,6 +712,7 @@ jelezd, hogy ez még nem osztályszintű kép.
 | ↳ **AI-értékelés** (`ertekeles/ai`) | szempontok, pontok, hibák, visszajelzés-javaslat, modell | **csak a tanár** |
 | ↳ **Tanári visszajelzés** (`ertekeles/tanari`) | jegy, jegy típusa, szöveg, pontozás, jóváhagyás ideje | a tanár; a diák a diáklinken, mezőlistával |
 | **Rubrika-sablon** (`rubrikak`) | név, a szempontok újrahasznosítható része | csak a tulajdonos tanár |
+| **Feladat-mappa** (`mappak`) | tanár, név, létrehozva; a feladat `mappa_id` mezője mutat rá | csak a tulajdonos tanár; kliensről írható és törölhető |
 | **AI-használat** (`ai_hasznalat`) | azonosítók és számok (4.7), diákszöveg nélkül | senki kliensről; az admin az összesítést |
 
 **Kulcs tervezési döntések:**

@@ -628,6 +628,20 @@ export default {
   "fel.masolas_uzenet_lap": "The worksheet and the rubric have been carried over. Set a new deadline if needed, then save the copy.",
   "fel.masolas_uzenet": "The rubric has been carried over. Set a new deadline if needed, then save the copy.",
   "fel.torles_kerdes": "Delete this task? The submissions are kept.",
+  "fel.mappa_uj": "📁 New folder",
+  "fel.mappa_osszes": "All",
+  "fel.mappa_nelkul": "Not in a folder",
+  "fel.mappa_label": "Folder",
+  "fel.mappa_nincs": "— no folder —",
+  "fel.mappa_aria": "Which folder this task is in",
+  "fel.mappa_nev_prompt": "What should the folder be called? (e.g. Class 10A, Exam practice)",
+  "fel.mappa_atnevez_prompt": "New name for the folder:",
+  "fel.mappa_nev_hosszu": "A folder name can be up to 60 characters.",
+  "fel.mappa_atnevez": "✏️ Rename",
+  "fel.mappa_torol": "🗑 Delete folder",
+  "fel.mappa_torles_kerdes": "Delete the folder {nev}? Its tasks ({db}) are kept; they just move out of the folder.",
+  "fel.mappa_ures": "This folder is empty. Pick a folder on a task's card, or drag the task onto the folder name.",
+  "fel.mappa_tipp": "Use the folder picker on a task's card, or drag the task onto a folder name.",
 
 
 

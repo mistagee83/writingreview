@@ -626,6 +626,20 @@ export default {
   "fel.masolas_uzenet_lap": "Átvettük a feladatlapot és az értékelési szempontokat. Ha kell, adj meg új határidőt, és mentsd el a másolatot.",
   "fel.masolas_uzenet": "Átvettük az értékelési szempontokat. Ha kell, adj meg új határidőt, és mentsd el a másolatot.",
   "fel.torles_kerdes": "Törlöd ezt a feladatot? A beadások megmaradnak.",
+  "fel.mappa_uj": "📁 Új mappa",
+  "fel.mappa_osszes": "Összes",
+  "fel.mappa_nelkul": "Mappán kívül",
+  "fel.mappa_label": "Mappa",
+  "fel.mappa_nincs": "— mappán kívül —",
+  "fel.mappa_aria": "Melyik mappában legyen a feladat",
+  "fel.mappa_nev_prompt": "Mi legyen a mappa neve? (pl. 10.A, Érettségi gyakorlás)",
+  "fel.mappa_atnevez_prompt": "A mappa új neve:",
+  "fel.mappa_nev_hosszu": "A mappa neve legfeljebb 60 karakter lehet.",
+  "fel.mappa_atnevez": "✏️ Átnevezés",
+  "fel.mappa_torol": "🗑 Mappa törlése",
+  "fel.mappa_torles_kerdes": "Törlöd ezt a mappát: {nev}? A benne lévő feladatok ({db} db) megmaradnak, csak mappán kívülre kerülnek.",
+  "fel.mappa_ures": "Ebben a mappában még nincs feladat. A feladat kártyáján választhatsz neki mappát, vagy ráhúzhatod a mappa nevére.",
+  "fel.mappa_tipp": "Egy feladatot a kártyáján lévő mappaválasztóval teszel mappába, vagy ráhúzod a mappa nevére.",
 
 
 
