@@ -8,7 +8,7 @@ folytatni, és mi a következő lépés. (Az 1–5. pont régebbi részei a `wri
 a fenti 0000–00. pont az érvényes.) A program működéséről a
 [`mukodesi-leiras.md`](mukodesi-leiras.md) szól (a 13. fejezet a kétnyelvűségről).*
 
-## Feladat-mappák (2026-12-03) – kész, NINCS kiadva, NINCS commitolva
+## Feladat-mappák (2026-12-03) – kész, commitolva és feltöltve (`6be3957`); a hub része ÉLESBEN; a WR kiadása: `v2.6.0` (2026-12-03)
 
 A Feladatok lapon a tanár mappákat hoz létre („📁 Új mappa”), átnevezi és törli őket; a feladatot a kártyáján lévő
 mappaválasztóval vagy áthúzással teszi mappába, és az űrlapon is választhat mappát (új feladat az épp nyitott mappába
@@ -21,6 +21,7 @@ Csak a `main`-en (új funkció, a pilotra nem kerül).
 `functions/user-data.js` – a fióktörlés és az adatexport a `mappak`-at is kezeli –, teszt és spec) a szabályok
 telepítése (`firestore:rules`) és a hub functions; (2) utána a WR hosting. Fordítva a mappa létrehozása
 jogosultsághibát ad (a meglévő funkciók nem romlanak el: szerkesztéskor a `mappa_id` csak változáskor íródik).
+**Az (1) lépés kész (2026-12-03):** a hub `78114f2` szabályai (`firestore:rules`) és a `functions:hub` élesben (a hub 139 tesztje zöld). (2) WR-kiadás: `v2.6.0` (GitHub Actions, hosting + functions:wr).
 Tesztek: `rules` (emulátorral, 81/81, 2 új), `i18n`, a hubban `user-data` (10/10). Helyi, Firebase-helyettesítős
 próbaoldalon asztali és telefonos méretben, magyarul és angolul ellenőrizve; élő adatbázissal még nem.
 
