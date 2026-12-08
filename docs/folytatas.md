@@ -423,6 +423,16 @@ cd writingreview
 
 ## 5. Ismert hiányosságok és figyelmeztetések
 
+- **JAVÍTVA A `main`-EN (még nincs commitolva), 2026-12-08; A PRODON MÉG NEM KIADVA: a feladat törlése árván hagyta a
+  diákadatot (biztonsági audit 2026-11-29, X-3 / WR-4).** A kliens csak a `feladatok/{id}` dokumentumot törölte: a
+  beadások (értékeléssel) a 12 hónapos takarításig, az osztályelemzés (`feladatok/{id}/elemzes`, szó szerinti
+  diákidézetek) örökre megmaradt, a feladatlap a Storage-ban. Javítás: új callable `feladatTorles` (beadások +
+  értékelések, linkek + becenév-foglalások, csak itt beadó csoport-diák, feladatlap – ha a másolat nem használja –,
+  feladat + elemzés); a napi `takaritas` a 12 hónapnál régebbi, az árva és a beadás nélküli elemzést is törli.
+  Tesztek: `tests/functions.test.mjs` („feladat törlése: …”, „takarítás: az osztályelemzés …”), `tests/rules.test.mjs`.
+  **Kiadás:** hosting + `functions:wr` (új címke), UTÁNA a hub `firestore.rules`-ában a `feladatok` `allow delete`
+  → `if false` (az itteni másolatban már így van). **Pilot:** a `pilot` ágon ugyanez a kliensoldali törlés van
+  (`public/feladatok.html`), nincs javítva.
 - **JAVÍTVA A `main`-EN (`e5e493a`), 2026-11-23; A PRODON KIADVA (`v2.2.1`): a diák írófelületén (`iras.html`) a mentésjelzés ugráltatta a felületet.** A „Mentés…” ↔ „✓ Mentve … · 14:05” csere telefonon minden leütésnél új sorba törte az eszközsort. Most a felirat végig látszik, gépelés közben csak halványul, fix alapszélességű, nem törik. A `pilot` ágon ez az oldal nincs meg. Regressziós teszt: `tests/iras-szerkeszto.test.mjs` („mentésjelzés: …”).
 - **JAVÍTVA A `main`-EN (`eb595d9`) ÉS A `pilot` ÁGON (`d5625be`), 2026-11-12; A PILOTBAN DEPLOYOLVA, A PRODON MÉG NEM: az AI-használat mérése a beírt dolgozatot nem
   számolta futásnak.** A jelentés (`functions/ai-hasznalat.js`, `jelentesOsszeallitas`) a javítási futást az átírási

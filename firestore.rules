@@ -137,7 +137,9 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['feladatlap'])
             || feladatlapOk(request.resource.data.feladatlap));
 
-      allow delete: if tanar() && resource.data.tanar_id == request.auth.uid;
+      // Törlés csak a feladatTorles Functionnel (2026-12-08, audit X-3): az a beadásokat, az értékeléseket,
+      // a linkeket, az elemzést és a feladatlapot is viszi – a kliensoldali törlés ezeket árván hagyta.
+      allow delete: if false;
 
       // ── OSZTÁLYSZINTŰ ELEMZÉS ──
       // A feladat maga látható a diákoknak, az elemzés NEM: benne van az

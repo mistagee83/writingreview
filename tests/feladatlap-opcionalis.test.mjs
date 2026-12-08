@@ -100,7 +100,13 @@ test("szerkesztéskor csak akkor nyúl a Storage-hoz, ha van (cserélt) feladatl
 
 test("a szerver nem függ a feladatlap meglététől", () => {
   // A javítás a rubrikából és az átiratból dolgozik, nem a feladatlapból.
-  const szerver = kodCsak(readFileSync(new URL("index.js", FUNCTIONS), "utf8"));
+  // Kivétel a feladat törlése (feladatTorlesLogika, 2026-12-08): ha VAN feladatlap, a fájlját is törli –
+  // feltételesen (?.path), feladatlap nélkül is lefut.
+  const teljes = kodCsak(readFileSync(new URL("index.js", FUNCTIONS), "utf8"));
+  const torles = teljes.match(/async function feladatTorlesLogika[\s\S]*?\n}\n/)?.[0];
+  assert.ok(torles, "a feladatTorlesLogika megvan");
+  assert.match(torles, /feladat\.feladatlap\?\.path/, "a törlés feltételesen olvassa a feladatlapot");
+  const szerver = teljes.replace(torles, "");
   assert.equal(
     /[A-Za-z_\)\]]\??\.feladatlap\b/.test(szerver), false,
     "a functions/index.js olvassa a feladat.feladatlap mezőt"

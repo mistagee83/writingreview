@@ -263,6 +263,8 @@
   oldalsav('feladatok.html', { admin });
 
   const feladatlapElemzes = httpsCallable(functions, 'feladatlapElemzes');
+  // A feladat törlése a szerveren (2026-12-08): beadások, értékelések, linkek, elemzés, feladatlap együtt.
+  const feladatTorles = httpsCallable(functions, 'feladatTorles', { timeout: 300000 });
 
   let fajlPath = null;
   // Szerkesztés/kiadás esetén a meglévő letöltési URL-t átvesszük, hogy
@@ -1357,11 +1359,11 @@
         if (!confirm(t('fel.torles_kerdes'))) {
           b.disabled = false; return;
         }
-        await deleteDoc(doc(db, 'feladatok', id));
+        await feladatTorles({ feladatId: id });
       }
     } catch (err) {
       b.disabled = false;
-      alert(t('osztalyok.hiba', { ok: err.message }));
+      alert(t('osztalyok.hiba', { ok: hibaSzoveg(err) }));
     }
   });
 </script>

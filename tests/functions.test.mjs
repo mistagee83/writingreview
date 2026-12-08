@@ -1102,3 +1102,127 @@ test("csoport törlése: diákok, beadások (értékeléssel) és a csoport link
   assert.equal((await csDiakok("masik")).length, 1);
   await csoportTorles("masik");
 });
+
+// ══════════════════════════════════════════
+// FELADAT TÖRLÉSE (feladatTorles, 2026-12-08, audit X-3 / WR-4) – a szerver mindenestül törli
+// ══════════════════════════════════════════
+
+/** Storage-bucket helyett: a törölt utakat jegyzi. */
+const kamuBucket = () => {
+  const torolt = [];
+  return { torolt, file: (path) => ({ delete: async (opt) => { assert.deepEqual(opt, { ignoreNotFound: true }); torolt.push(path); } }) };
+};
+const LAP = "feladatlapok/tanar-uid/123_level.pdf";
+const elemzesRef = (id = "df1") => firestore.collection("feladatok").doc(id).collection("elemzes").doc("osszegzes");
+const csoportLink = async (feladatId) => logika.linkInditasLogika(firestore, "tanar-uid", { feladatId, csoportId: "csp" });
+
+test("feladat törlése: beadások (értékeléssel), linkek, foglalások, elemzés, csak itt beadó csoport-diák és a feladatlap törlődik", async () => {
+  const lap = { feladatlap: { path: LAP, url: "https://x" } };
+  const cs = await csoportosLink();                                     // df1, csoport: csp
+  await firestore.collection("feladatok").doc("df1").update(lap);
+  const sima = await logika.linkInditasLogika(firestore, "tanar-uid", { feladatId: "df1" });
+  await firestore.collection("feladatok").doc("df2").set({ tanar_id: "tanar-uid", cim: "Másik", aktiv: true, rubrika: {} });
+  const masikLink = await csoportLink("df2");
+
+  const peti = await beadas(cs.token, { becenev: "Peti" });             // csak ennél a feladatnál
+  const anna = await beadas(cs.token, { becenev: "Anna" });             // a másik feladatnál is
+  const annaMasik = await beadas(masikLink.token, { becenev: "Anna" });
+  const bori = await beadas(sima.token, { becenev: "Bori" });
+  const petiRef = firestore.collection("beadasok").doc(await lenyomat(peti.diakToken));
+  await petiRef.collection("ertekeles").doc("ai").set({ diak_szoveg: "AI" });
+  await petiRef.collection("ertekeles").doc("tanari").set({ szoveg: "Tanár" });
+  await elemzesRef().set({ tipushibak: [{ pelda: "I goed home" }], generalva: new Date() });
+  const petiId = (await beadasAdat(peti.diakToken)).csoport_diak_id;
+  const annaId = (await beadasAdat(anna.diakToken)).csoport_diak_id;
+  const csRef = firestore.collection("csoportok").doc("csp");
+
+  const bucket = kamuBucket();
+  assert.deepEqual(await logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "df1" }, { bucket }),
+    { torolve: true, beadasok: 3, linkek: 3, csoportDiakok: 1, feladatlap: true }); // + a csoportosLink-en belüli diakLink linkje
+
+  assert.equal((await firestore.collection("feladatok").doc("df1").get()).exists, false);
+  assert.equal((await elemzesRef().get()).exists, false, "az osztályelemzés (diákidézetek) is törlődik");
+  for (const t of [peti, anna, bori]) {
+    assert.equal((await firestore.collection("beadasok").doc(await lenyomat(t.diakToken)).get()).exists, false);
+  }
+  assert.equal((await petiRef.collection("ertekeles").get()).size, 0, "az AI- és a tanári értékelés is");
+  assert.equal((await firestore.collection("linkek").where("feladat_id", "==", "df1").get()).size, 0);
+  for (const l of [cs, sima]) {
+    assert.equal((await firestore.collection("linkek").doc(l.linkId).get()).exists, false);
+    assert.equal((await firestore.collection("linkek").doc(l.linkId).collection("becenevek").get()).size, 0);
+  }
+  assert.deepEqual(bucket.torolt, [LAP]);
+  assert.equal((await csRef.collection("diakok").doc(petiId).get()).exists, false, "csak itt adott be: törlődik");
+  assert.equal((await csRef.collection("becenevek").doc("peti").get()).exists, false);
+  assert.equal((await csRef.collection("diakok").doc(annaId).get()).exists, true, "a másik feladatnál is beadott: marad");
+  assert.equal((await csRef.collection("becenevek").doc("anna").get()).exists, true);
+  // a másik feladat, a linkje és a beadása érintetlen
+  assert.equal((await firestore.collection("feladatok").doc("df2").get()).exists, true);
+  assert.equal((await firestore.collection("linkek").doc(masikLink.linkId).get()).exists, true);
+  assert.equal((await firestore.collection("beadasok").doc(await lenyomat(annaMasik.diakToken)).get()).exists, true);
+  assert.equal(await kodja(() => beadas(cs.token, { becenev: "Új" })), "link_ervenytelen", "a törölt feladat linkjén nincs beadás");
+  await csoportTorles();
+});
+
+test("feladat törlése: a másolat által is használt feladatlap marad, az utolsó hivatkozással törlődik", async () => {
+  const lap = { feladatlap: { path: LAP, url: "https://x" } };
+  await diakLink(lap);
+  await firestore.collection("feladatok").doc("masolat").set({ tanar_id: "tanar-uid", cim: "Másolat", aktiv: true, rubrika: {}, ...lap });
+  const bucket = kamuBucket();
+  assert.equal((await logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "df1" }, { bucket })).feladatlap, false);
+  assert.deepEqual(bucket.torolt, []);
+  assert.equal((await logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "masolat" }, { bucket })).feladatlap, true);
+  assert.deepEqual(bucket.torolt, [LAP]);
+  // idegen útvonalat (más tanár mappája) nem töröl
+  await diakLink({ feladatlap: { path: "feladatlapok/masik-tanar/1_x.pdf", url: "https://x" } });
+  assert.equal((await logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "df1" }, { bucket })).feladatlap, false);
+  assert.deepEqual(bucket.torolt, [LAP]);
+});
+
+test("feladat törlése: idegen tanár, ismeretlen és rossz azonosító elutasítva; értékelés alatt nem indul", async () => {
+  const { token } = await diakLink();
+  const { diakToken } = await beadas(token);
+  await elemzesRef().set({ generalva: new Date() });
+  assert.equal(await kodja(() => logika.feladatTorlesLogika(firestore, "masik-tanar", { feladatId: "df1" })), "nem_a_te_feladatod");
+  assert.equal(await kodja(() => logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "nincs-ilyen" })), "feladat_nincs");
+  for (const rossz of [undefined, "", "../x", 42, "a".repeat(129)]) {
+    assert.equal(await kodja(() => logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: rossz })), "feladat_id_kell", String(rossz));
+  }
+  const ref = firestore.collection("beadasok").doc(await lenyomat(diakToken));
+  for (const statusz of ["sorban", "folyamatban"]) {
+    await ref.update({ statusz });
+    assert.equal(await kodja(() => logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "df1" })), "feladat_feldolgozas_alatt", statusz);
+  }
+  const f = await firestore.collection("feladatok").doc("df1").get();
+  assert.equal(f.exists, true);
+  assert.equal(f.data().aktiv, true, "elutasításkor a feladat nyitva marad");
+  assert.equal((await ref.get()).exists, true);
+  assert.equal((await elemzesRef().get()).exists, true);
+  await ref.update({ statusz: "hiba" });
+  assert.equal((await logika.feladatTorlesLogika(firestore, "tanar-uid", { feladatId: "df1" })).torolve, true, "bucket nélkül is fut");
+  assert.equal((await ref.get()).exists, false);
+  assert.equal((await elemzesRef().get()).exists, false);
+});
+
+test("takarítás: az osztályelemzés törlődik, ha 12 hónapnál régebbi, árva vagy már nincs beadása; a friss, beadásos marad", async () => {
+  for (const d of (await firestore.collectionGroup("elemzes").get()).docs) await d.ref.delete();
+  const most = Date.now();
+  const feladat = (id) => firestore.collection("feladatok").doc(id).set({ tanar_id: "tanar-uid", cim: id, aktiv: true, rubrika: {} });
+  const beadasa = (id) => firestore.collection("beadasok").doc(`b-${id}`).set({ tanar_id: "tanar-uid", feladat_id: id, statusz: "elkuldve", letrehozva: new Date(most - 10 * NAP) });
+  await feladat("regi"); await beadasa("regi");
+  await feladat("friss"); await beadasa("friss");
+  await feladat("ures");
+  await elemzesRef("regi").set({ generalva: new Date(most - 400 * NAP) });
+  await elemzesRef("friss").set({ generalva: new Date(most - 10 * NAP) });
+  await elemzesRef("ures").set({ generalva: new Date(most - 10 * NAP) });
+  await elemzesRef("arva").set({ generalva: new Date(most - 10 * NAP) });   // a feladat dokumentuma nincs meg
+
+  const r = await logika.takaritasLogika(firestore, { most });
+  assert.equal(r.elemzesek, 3);
+  assert.equal((await elemzesRef("regi").get()).exists, false, "12 hónapnál régebbi");
+  assert.equal((await elemzesRef("arva").get()).exists, false, "árva (kliensről törölt feladat)");
+  assert.equal((await elemzesRef("ures").get()).exists, false, "nincs már beadása");
+  assert.equal((await elemzesRef("friss").get()).exists, true);
+  assert.equal((await firestore.collection("feladatok").doc("regi").get()).exists, true, "a feladat maga marad");
+  await elemzesRef("friss").delete();
+});

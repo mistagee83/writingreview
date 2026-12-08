@@ -178,6 +178,7 @@ const HIBA_SZOVEG = {
   csoport_tul_sok_beadas: () => "Ennél a diáknál túl sok a beadás ahhoz, hogy egyszerre áthelyezzük.",
   torles_tul_sok_beadas: () => "Ennél a diáknál túl sok a beadás ahhoz, hogy egyszerre töröljük. Előbb törölj néhány beadást egyenként.",
   csoport_feldolgozas_alatt: () => "A csoport néhány beadása épp értékelés alatt van. Várd meg, amíg elkészül, és utána töröld a csoportot.",
+  feladat_feldolgozas_alatt: () => "A feladat néhány beadása épp értékelés alatt van. Várd meg, amíg elkészül, és utána töröld a feladatot.",
   nincs_kiertekelt: () => "Ehhez a feladathoz még nincs kiértékelt beadás.",
   feladat_zart: () => "Ez a feladat le van zárva. Nyisd meg újra a feladatlistában, ha linket indítanál hozzá.",
   link_id_kell: () => "Nem derül ki, melyik linkről van szó.",
@@ -2530,6 +2531,99 @@ async function csoportTorlesLogika(firestore, uid, adat) {
   return { torolve: true, ...eredmeny };
 }
 
+/**
+ * Egy feladat mindenestül (2026-12-08, biztonsági audit 2026-11-29 X-3 / WR-4). Korábban a kliens
+ * csak a feladat dokumentumát törölte: a beadások a 12 hónapos takarításig, az osztályelemzés
+ * (feladatok/{id}/elemzes – szó szerinti diákidézetek) örökre megmaradt, a feladatlap a Storage-ban.
+ * Most törlődik: az összes beadás az értékeléssel (ertekeles/ai, ertekeles/tanari), a feladat linkjei
+ * a becenév-foglalásokkal, a csoportok azon diákjai, akiknek ezzel már egy beadásuk sem maradt (a
+ * becenév-hozzárendeléssel, mint a beadasTorles-nél), a feladatlap fájlja (ha más feladat – pl. a
+ * másolat – nem hivatkozik rá), végül a feladat az elemzéssel együtt. Az AI-használati napló (költség,
+ * szöveg nélkül) és az elhasznált kredit marad.
+ *
+ * Nem egy tranzakció (sok beadás lehet): előbb lezárja a feladatot és a linkjeit, hogy közben ne
+ * jöhessen új beadás; a feladat dokumentuma törlődik utoljára, így félbeszakadás után ugyanazzal a
+ * hívással folytatható. Értékelés alatt álló beadás mellett nem indul (a háttér-feldolgozó írná).
+ */
+async function feladatTorlesLogika(firestore, uid, adat, { bucket = null } = {}) {
+  const feladatId = adat?.feladatId;
+  if (typeof feladatId !== "string" || !AZONOSITO_MINTA.test(feladatId)) throw hiba("invalid-argument", "feladat_id_kell");
+  const feladatRef = firestore.collection("feladatok").doc(feladatId);
+  const feladatSnap = await feladatRef.get();
+  if (!feladatSnap.exists) throw hiba("not-found", "feladat_nincs");
+  const feladat = feladatSnap.data();
+  if (feladat.tanar_id !== uid) throw hiba("permission-denied", "nem_a_te_feladatod");
+
+  // feladat_id szerint (a tanar_id-t soronként nézzük): egy tanár nélküli régi rekord se maradjon ott
+  const sajat = (snap) => snap.docs.filter((d) => [uid, undefined, null].includes(d.data().tanar_id));
+  const beadasokQ = firestore.collection("beadasok").where("feladat_id", "==", feladatId);
+  const linkekQ = firestore.collection("linkek").where("feladat_id", "==", feladatId);
+  const folyamatban = (docs) => docs.some((d) => feldolgozasAlatt(d.data()));
+
+  if (folyamatban(sajat(await beadasokQ.get()))) throw hiba("failed-precondition", "feladat_feldolgozas_alatt");
+
+  // Lezárás: a linkBeadas zárt feladatra és lezárt linkre nem fogad beadást.
+  if (feladat.aktiv !== false) await feladatRef.update({ aktiv: false });
+  const linkek = sajat(await linkekQ.get());
+  for (const l of linkek) {
+    if (l.data().lezarva !== true) await l.ref.update({ lezarva: true, lezarva_at: FieldValue.serverTimestamp() });
+  }
+
+  // A lezárás után újra lekérdezve: a lezárás előtti pillanatban beérkezett beadás is törlődjön.
+  const beadasok = sajat(await beadasokQ.get());
+  if (folyamatban(beadasok)) throw hiba("failed-precondition", "feladat_feldolgozas_alatt");
+
+  const csoportDiakok = new Map();
+  for (const d of beadasok) {
+    const b = d.data();
+    if ([b.csoport_id, b.csoport_diak_id].every((x) => typeof x === "string" && AZONOSITO_MINTA.test(x))) {
+      csoportDiakok.set(`${b.csoport_id}/${b.csoport_diak_id}`, { csoportId: b.csoport_id, diakId: b.csoport_diak_id });
+    }
+  }
+  for (const d of beadasok) await firestore.recursiveDelete(d.ref);
+
+  // A csoport diákja megszűnik, ha más feladathoz sincs beadása (a csoport maga marad).
+  let csoportDiakTorolve = 0;
+  for (const { csoportId, diakId } of csoportDiakok.values()) {
+    const csRef = firestore.collection("csoportok").doc(csoportId);
+    const diakRef = csRef.collection("diakok").doc(diakId);
+    const torolve = await firestore.runTransaction(async (tx) => {
+      const [cs, diak] = await Promise.all([tx.get(csRef), tx.get(diakRef)]);
+      if (!cs.exists || cs.data().tanar_id !== uid || !diak.exists) return false;
+      if (!(await tx.get(csoportDiakBeadasai(firestore, uid, csoportId, diakId).limit(1))).empty) return false;
+      const aliasok = await diakAliasai(tx, csRef, diak);
+      for (const a of aliasok) tx.delete(a);
+      tx.delete(diakRef);
+      return true;
+    });
+    if (torolve) csoportDiakTorolve++;
+  }
+
+  // A linkek a becenév-foglalásaikkal: csak ehhez a feladathoz tartoznak.
+  for (const l of linkek) await firestore.recursiveDelete(l.ref);
+
+  // A feladatlap a Storage-ban: a másolat ugyanazt a fájlt használja – csak az utolsó hivatkozással törlődik.
+  let feladatlapTorolve = false;
+  const path = feladat.feladatlap?.path;
+  if (bucket && typeof path === "string" && path.startsWith(`feladatlapok/${uid}/`) && !path.includes("..")) {
+    const hivatkozok = await firestore.collection("feladatok").where("feladatlap.path", "==", path).get();
+    if (hivatkozok.docs.every((d) => d.id === feladatId)) {
+      await bucket.file(path).delete({ ignoreNotFound: true });
+      feladatlapTorolve = true;
+    }
+  }
+
+  // Utoljára a feladat, az osztályelemzéssel (elemzes alkollekció) együtt.
+  await firestore.recursiveDelete(feladatRef);
+
+  const eredmeny = { beadasok: beadasok.length, linkek: linkek.length, csoportDiakok: csoportDiakTorolve, feladatlap: feladatlapTorolve };
+  logger.info("Feladat törölve", { tanar: uid, feladatId, ...eredmeny });
+  return { torolve: true, ...eredmeny };
+}
+
+exports.feladatTorles = onCall({ ...HIVAS_OPCIOK, timeoutSeconds: 300 }, async (request) => {
+  return feladatTorlesLogika(db(), tanar(request), request.data, { bucket: getStorage().bucket() });
+});
 exports.beadasTorles = onCall(HIVAS_OPCIOK, async (request) => {
   return beadasTorlesLogika(db(), tanar(request), request.data);
 });
@@ -2540,7 +2634,7 @@ exports.csoportTorles = onCall({ ...HIVAS_OPCIOK, timeoutSeconds: 300 }, async (
   return csoportTorlesLogika(db(), tanar(request), request.data);
 });
 
-Object.assign(exports._teszt, { beadasTorlesLogika, csoportDiakTorlesLogika, csoportTorlesLogika });
+Object.assign(exports._teszt, { beadasTorlesLogika, csoportDiakTorlesLogika, csoportTorlesLogika, feladatTorlesLogika });
 
 Object.assign(exports._teszt, { csoportDiakOsszevonasLogika, csoportBeadasLevalasztasLogika });
 
@@ -2913,9 +3007,51 @@ exports.diakVisszajelzes = onCall(DIAK_HIVAS_OPCIOK, async (request) => diakViss
 //    A lekérdezés a lejárat utáni 30 napot nézi, így néhány kimaradt futást is pótol.
 // 2. A megőrzési időnél (12 hónap) régebbi beadások az értékelésekkel együtt, és az ennél régebben
 //    lejárt linkek. Futásonként legfeljebb TAKARITAS_MAX dokumentum: a maradék másnap következik.
+// 3. A 12 hónapja nem beadó csoport-diákok; 4. az osztályelemzések (elemzesTakaritas, 2026-12-08).
 const NAP_MS = 24 * 60 * 60 * 1000;
 const MEGORZES_MS = 365 * NAP_MS;
 const TAKARITAS_MAX = 300;
+
+/**
+ * 4. Az osztályelemzések (feladatok/{id}/elemzes) – szó szerinti diákidézeteket tartalmaznak (audit
+ *    2026-11-29, X-3 / WR-4). Törlődik, ami a megőrzési időnél régebben készült, ami árva (a feladat
+ *    már nincs – a 2026-12 előtti kliensoldali feladattörlés nyoma, ezt a fióktörlés sem találja meg),
+ *    és aminek a feladatához már egy beadás sincs (az idézett szövegek törlődtek). Feladatonként
+ *    legfeljebb egy dokumentum, ezért a teljes gyűjteménycsoportot átnézi (csak a dátummezőt olvasva;
+ *    így nem kell gyűjteménycsoport-index). Legfeljebb `max` törlés futásonként.
+ */
+async function elemzesTakaritas(firestore, { most, max }) {
+  const hatar = most - MEGORZES_MS;
+  const elemzesek = (await firestore.collectionGroup("elemzes").select("generalva").get()).docs
+    .filter((d) => d.ref.parent.parent?.parent?.id === "feladatok");
+  const torlendo = [];
+  const ellenorzendo = [];
+  for (const d of elemzesek) {
+    const generalva = ms(d.get("generalva"));
+    if (generalva !== null && generalva < hatar) torlendo.push(d.ref);
+    else ellenorzendo.push(d.ref);
+  }
+  // A feladatok egyben (getAll), a beadások feladatonként egy limit(1)-es lekérdezéssel.
+  const feladatRefek = [...new Map(ellenorzendo.map((r) => [r.parent.parent.path, r.parent.parent])).values()];
+  const vanFeladat = new Set();
+  for (let i = 0; i < feladatRefek.length; i += 100) {
+    for (const s of await firestore.getAll(...feladatRefek.slice(i, i + 100))) if (s.exists) vanFeladat.add(s.ref.path);
+  }
+  const vanBeadas = new Map();
+  for (const ref of ellenorzendo) {
+    if (torlendo.length >= max) break;
+    const feladatRef = ref.parent.parent;
+    if (!vanFeladat.has(feladatRef.path)) { torlendo.push(ref); continue; }
+    if (!vanBeadas.has(feladatRef.id)) {
+      const b = await firestore.collection("beadasok").where("feladat_id", "==", feladatRef.id).limit(1).get();
+      vanBeadas.set(feladatRef.id, !b.empty);
+    }
+    if (!vanBeadas.get(feladatRef.id)) torlendo.push(ref);
+  }
+  const torles = torlendo.slice(0, max);
+  for (const ref of torles) await firestore.recursiveDelete(ref);
+  return torles.length;
+}
 
 async function takaritasLogika(firestore, { most = Date.now(), max = TAKARITAS_MAX } = {}) {
   const linkek = firestore.collection("linkek");
@@ -2949,7 +3085,9 @@ async function takaritasLogika(firestore, { most = Date.now(), max = TAKARITAS_M
     });
   }
 
-  const eredmeny = { becenev_linkek: lejartLinkek.size, beadasok: regiBeadasok.size, linkek: regiLinkek.size, csoport_diakok: regiDiakok.size };
+  const elemzesek = await elemzesTakaritas(firestore, { most, max });
+
+  const eredmeny = { becenev_linkek: lejartLinkek.size, beadasok: regiBeadasok.size, linkek: regiLinkek.size, csoport_diakok: regiDiakok.size, elemzesek };
   logger.info("Takarítás", eredmeny);
   return eredmeny;
 }

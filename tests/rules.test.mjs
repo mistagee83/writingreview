@@ -435,6 +435,11 @@ test("a diák NEM törölhet feladatot", async () => {
   await assertFails(deleteDoc(doc(diak(), "feladatok", FELADAT)));
 });
 
+test("a saját feladatát a tanár sem törölheti kliensről (csak a feladatTorles Function, audit X-3)", async () => {
+  await assertFails(deleteDoc(doc(tanar(), "feladatok", FELADAT)));
+  await assertFails(deleteDoc(doc(tanar2(), "feladatok", FELADAT)));
+});
+
 // ══════════════════════════════════════════
 // OSZTÁLYSZINTŰ ELEMZÉS
 // ══════════════════════════════════════════

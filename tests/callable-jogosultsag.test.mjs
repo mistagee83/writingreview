@@ -29,7 +29,7 @@ const MINDEN_KAPUS = {
     "visszajelzesJovahagyas", "feladatElemzes", "kreditAllapot",
     "temaBeallitas", "linkInditas", "linkLezaras", "ertekelesInditas",
     "csoportDiakOsszevonas", "csoportBeadasLevalasztas", "csoportFejlodesLista", "csoportFejlodesDiak",
-    "beadasTorles", "csoportDiakTorles", "csoportTorles",
+    "beadasTorles", "csoportDiakTorles", "csoportTorles", "feladatTorles",
     "feladattarLista", "feladattarElonezet", "feladattarbolFeladat", "erettsegiSablonok"
   ],
   admin: ["felhasznalokListaja", "szerepBeallitas", "aiHasznalatJelentes"],
