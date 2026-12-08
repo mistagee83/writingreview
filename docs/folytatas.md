@@ -423,7 +423,7 @@ cd writingreview
 
 ## 5. Ismert hiányosságok és figyelmeztetések
 
-- **JAVÍTVA A `main`-EN (még nincs commitolva), 2026-12-08; A PRODON MÉG NEM KIADVA: a feladat törlése árván hagyta a
+- **JAVÍTVA A `main`-EN (`d779b9f`), 2026-12-08; A PRODON KIADVA (`v2.6.1`), a hub `firestore.rules`-a is élesben: a feladat törlése árván hagyta a
   diákadatot (biztonsági audit 2026-11-29, X-3 / WR-4).** A kliens csak a `feladatok/{id}` dokumentumot törölte: a
   beadások (értékeléssel) a 12 hónapos takarításig, az osztályelemzés (`feladatok/{id}/elemzes`, szó szerinti
   diákidézetek) örökre megmaradt, a feladatlap a Storage-ban. Javítás: új callable `feladatTorles` (beadások +
